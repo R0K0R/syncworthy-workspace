@@ -316,7 +316,7 @@ one); the user is ignored."
     (when syncworthy-workspace--previous-need-auth
       (funcall syncworthy-workspace--previous-need-auth conn fields reason))))
 
-(cl-defun syncworthy-workspace-connect (server &key token force-select pdf service kind extras)
+(cl-defun syncworthy-workspace-connect (server &key token force-select pdf service kind extras ignore)
   "Open the project of the Syncworthy SERVER as a workspace; return its connection.
 SERVER is a URL or host:port.  TOKEN, if the server wants one, is found in
 auth-source when not given.  FORCE-SELECT asks again where to mirror.  PDF
@@ -325,7 +325,11 @@ is shown in a pane of its own.
 This is the entry point for a layer: SERVICE is the key the chosen mirror
 is remembered under (default \"syncworthy\"), KIND names the layer (a
 symbol, readable as `syncworthy-workspace-session-kind') and EXTRAS is a
-plist the layer's hooks may keep in the session."
+plist the layer's hooks may keep in the session.  IGNORE is a function
+\(CONN PATH) for paths the mirror sync must not touch (a directory has a
+trailing slash), on top of dotfiles, `.git', lock and backup files and
+conflict copies, which are never synced; it is set on this connection only,
+so each session has its own."
   (let* ((url (syncworthy-workspace--normalize-url server))
          (argv (syncworthy-workspace--bridge-argv)) ; before asking anything
          (mirror (emacs-collab-read-mirror-dir
@@ -349,8 +353,10 @@ plist the layer's hooks may keep in the session."
               :service (or service "syncworthy") :kind kind :extras extras)))
       (push s syncworthy-workspace--sessions)
       (syncworthy-workspace--install)
-      (setf (syncworthy-workspace-session-conn s)
-            (emacs-collab-connect argv params creds)))))
+      (let ((conn (emacs-collab-connect argv params creds)))
+        (when (and ignore (emacs-collab-conn-p conn))
+          (setf (emacs-collab-conn-sync-ignore conn) ignore))
+        (setf (syncworthy-workspace-session-conn s) conn)))))
 
 ;;;###autoload
 (defun syncworthy-connect (server &optional token force-select pdf)

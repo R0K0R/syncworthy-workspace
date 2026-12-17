@@ -111,3 +111,7 @@ emacs --batch -L ../emacs-collab.el -L . -l test/syncworthy-workspace-test.el \
 
 `test/syncworthy-workspace-live.el` needs a server on a scratch copy and the
 built bridge; see its header.
+
+## Mirror sync
+
+New and changed files of the local copy that are not live buffers are uploaded, merged with the server's version if it changed meanwhile (text), or kept as `NAME.conflict.EXT` (binary); a file you delete locally is deleted on the server only after Emacs asks once, when idle (`M-x emacs-collab-restore-file` brings one back). See emacs-collab. Plain sessions skip dotfiles (so `.git`), lock and backup files and conflict copies. A layer adds its own rule per session: `syncworthy-workspace-connect` takes `:ignore FN`, called as `(CONN PATH)`, set on that connection only.
